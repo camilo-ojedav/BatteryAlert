@@ -1,106 +1,121 @@
 # BatteryAlert
 
-`BatteryAlert` es una aplicación de escritorio para Windows (WinForms, .NET 8) que se ejecuta en la bandeja del sistema y muestra alertas de carga de batería configurables.
+`BatteryAlert` is a Windows desktop app (WinForms, .NET 8) that runs in the system tray and shows configurable battery charge alerts.
 
-## Qué hace
+## What It Does
 
-- Muestra un icono en la barra de tareas con el **porcentaje de batería**.
-- Cambia color del icono según estado de carga:
-  - Rojo: batería baja sin cargador.
-  - Amarillo: rango intermedio.
-  - Verde: batería alta.
-- Detecta cambios de batería/energía usando notificaciones del sistema (`RegisterPowerSettingNotification`).
-- Lanza alerta verde al 100% y alertas personalizadas por porcentaje.
+- Shows a tray icon with the current battery percentage.
+- Colors the tray percentage using the same thresholds configured in the Alerts window:
+  - Red: below lower threshold.
+  - Yellow: from lower threshold up to before upper threshold.
+  - Green: upper threshold and above (100% is always green).
+- Detects battery and power-source changes using Windows power notifications (`RegisterPowerSettingNotification`).
+- Shows a green 100% alert when charge rises to 100 while connected.
+- Shows custom alerts for user-defined percentages.
 
-## Funcionalidades principales
+## Main Features
 
-- Menú contextual del icono:
+- Tray menu:
   - `Configuraciones`
   - `Alertas`
   - `Salir`
-- Ventana **Configuraciones**:
-  - Tamaño de fuente de alertas.
-  - Reglas de cierre para alerta 100% y otras alertas.
-  - Posición de alerta (grilla 3x3).
-  - Selección de pantalla(s) para mostrar alertas.
-  - Botón para identificar pantallas.
-  - Previsualización de alerta normal y de 100%.
-- Ventana **Alertas**:
-  - Lista de porcentajes activos con habilitar/deshabilitar.
-  - Eliminar alertas (excepto 100%).
-  - Añadir nuevas alertas y ordenarlas automáticamente.
-  - Deslizador de 2 puntos para definir umbrales de color (rojo/amarillo/verde).
 
-## Opciones de desarrollador (solo IDE)
+- `Configuraciones` window:
+  - Alert font size.
+  - Close behavior for 100% alert and other alerts.
+  - Alert position (3x3 grid).
+  - Target screen selection for alerts.
+  - Screen identification helper.
+  - Preview buttons for normal alert and 100% alert.
+  - Read-only field showing the active state file path.
 
-Cuando ejecutas desde el IDE con depuración adjunta:
+- `Alertas` window:
+  - Enable/disable each percentage rule.
+  - Add new rules (sorted automatically).
+  - Delete rules (except 100%).
+  - Two-point slider to configure red/yellow/green thresholds.
+  - Per-rule power context checks (except 100%):
+    - `Plug` check: rule triggers on upward crossing while charging/plugged.
+    - `Battery` check: rule triggers on downward crossing while on battery.
+  - At least one power-context check always remains selected.
+
+## Developer Options (IDE Only)
+
+Visible only when running from IDE with debugger attached:
 
 - `Lanzar alerta del 100%`
-- `Comprobar funcionamiento de detección de batería` (TEST 2)
+- `Comprobar funcionamiento de deteccion de bateria` (TEST 2)
 - `Reiniciar configuraciones`
-- `Reiniciar alertas` (deja solo la de 100%)
+- `Reiniciar alertas` (keeps only the 100% rule)
 
-Estas opciones no se muestran en el ejecutable final normal.
+These options are hidden in normal compiled executable usage.
 
-## Persistencia de configuraciones y alertas
+## Persistence
 
-El estado se guarda automáticamente en `BatteryAlertState.json`:
+State is stored in `BatteryAlertState.json` and saved automatically on changes.
 
-- En ejecución desde IDE (debug): en la **raíz del proyecto**.
-- En ejecutable compilado: en `C:\BatteryAlertState.json`.
+- IDE/debug run: project root.
+- Compiled executable:
+  - First target: `C:\BatteryAlertState.json`
+  - Fallbacks (if root `C:\` is not writable):
+    - executable folder
+    - `%LocalAppData%\BatteryAlert\BatteryAlertState.json`
 
-> Recomendado: no versionar este archivo en Git (es estado local).
+The active path is shown in `Configuraciones` (`Ruta de guardado`).
 
-## Ejecutables (Releases)
+Recommended: do not commit local state file to Git.
 
-Los ejecutables precompilados (`.exe`) se publican en la sección **Releases** del repositorio.
+## Releases
 
-## Requisitos para desarrollo
+Prebuilt executables (`.exe`) are published in repository **Releases**.
+
+## Development Requirements
 
 - Windows 10/11
 - .NET 8 SDK
-- Visual Studio 2022 (recomendado) con carga de trabajo de escritorio .NET
+- Visual Studio 2022 (recommended) with .NET desktop workload
 
-## Ejecutar en local
+## Run Locally
 
 ```powershell
 dotnet restore
 dotnet run --project .\BatteryAlert.csproj
 ```
 
-## Publicar `.exe` standalone (sin instalador)
+## Build/Publish Standalone `.exe` (No Installer)
 
 ```powershell
 dotnet publish .\BatteryAlert.csproj -c Release -r win-x64 --self-contained true /p:PublishSingleFile=true /p:PublishTrimmed=false /p:DebugType=None /p:DebugSymbols=false
 ```
 
-Salida:
+Output:
 
 `.\bin\Release\net8.0-windows\win-x64\publish\BatteryAlert.exe`
 
-## Personalizar el comando de compilación/publicación
+## Publish Command Customization
 
-Puedes adaptar estas partes según tu necesidad:
+You can customize these parts:
 
 - `-c Release`:
-  - `Release` para distribución.
-  - `Debug` para pruebas rápidas.
+  - `Release` for distribution.
+  - `Debug` for quick testing.
 - `-r win-x64`:
-  - `win-x64` (PC 64-bit común),
-  - `win-arm64` (ARM),
-  - `win-x86` (32-bit).
+  - `win-x64` (common 64-bit PCs)
+  - `win-arm64` (ARM devices)
+  - `win-x86` (32-bit)
 - `--self-contained true`:
-  - `true`: incluye runtime .NET (más grande, no requiere .NET instalado).
-  - `false`: más liviano, requiere runtime .NET en el equipo destino.
+  - `true`: includes .NET runtime (bigger, no runtime install needed).
+  - `false`: smaller output, requires .NET runtime on target machine.
 - `/p:PublishSingleFile=true`:
-  - `true`: genera un solo `.exe`.
-  - `false`: genera varios archivos.
+  - `true`: single executable.
+  - `false`: multiple files.
 - `/p:PublishTrimmed=false`:
-  - `false` recomendado para WinForms (evita recortes agresivos).
-  - `true` reduce tamaño, pero puede romper comportamiento si no se prueba bien.
+  - `false` recommended for WinForms safety.
+  - `true` can reduce size but may break runtime behavior if untested.
 
-Ejemplo alternativo (más liviano, requiere .NET instalado):
+Alternative example (smaller, runtime required on target machine):
 
 ```powershell
 dotnet publish .\BatteryAlert.csproj -c Release -r win-x64 --self-contained false /p:PublishSingleFile=true
 ```
+
